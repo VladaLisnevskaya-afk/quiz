@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Для тебя 💕</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Comic Sans MS', 'Trebuchet MS', cursive, sans-serif;
+    background: linear-gradient(135deg, #ffe0f0 0%, #ffcce0 50%, #ffb3d9 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow-x: hidden;
+    position: relative;
+    padding: 20px;
+  }
+
+  .bg-heart {
+    position: fixed;
+    font-size: 24px;
+    opacity: 0.4;
+    animation: floatUp linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+  @keyframes floatUp {
+    0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+    10% { opacity: 0.5; }
+    90% { opacity: 0.5; }
+    100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 30px;
+    box-shadow: 0 15px 50px rgba(255, 105, 180, 0.4),
+                0 0 0 6px #ffd6e8,
+                0 0 0 12px #fff;
+    padding: 40px 30px;
+    max-width: 560px;
+    width: 100%;
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    animation: popIn 0.5s ease;
+  }
+  @keyframes popIn {
+    0% { transform: scale(0.8); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  h1 {
+    color: #ff4f9a;
+    font-size: 1.6em;
+    margin-bottom: 8px;
+    text-shadow: 2px 2px 0 #ffe0f0;
+  }
+
+  .progress {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 18px 0 24px;
+  }
+  .dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: #ffd6e8;
+    border: 2px solid #ffb3d9;
+    transition: 0.3s;
+  }
+  .dot.active { background: #ff4f9a; transform: scale(1.2); }
+  .dot.done { background: #ff9ecb; }
+
+  .task { display: none; animation: popIn 0.4s ease; }
+  .task.active { display: block; }
+
+  p.hint { color: #c9407a; font-size: 0.95em; margin-bottom: 18px; }
+
+  .calendar {
+    background: #fff5fa;
+    border-radius: 18px;
+    padding: 16px;
+    border: 3px solid #ffd6e8;
+    max-width: 340px;
+    margin: 0 auto;
+  }
+  .cal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .cal-header button {
+    background: #ffb3d9;
+    border: none;
+    color: #fff;
+    font-size: 20px;
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.2s;
+  }
+  .cal-header button:hover { background: #ff4f9a; transform: scale(1.1); }
+  .cal-month { color: #ff4f9a; font-weight: bold; font-size: 1.15em; }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .cal-dow { color: #ff9ecb; font-size: 0.75em; padding: 4px 0; font-weight: bold; }
+  .cal-day {
+    padding: 8px 0;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.9em;
+    color: #c9407a;
+    transition: 0.15s;
+    user-select: none;
+  }
+  .cal-day:hover { background: #ffe0f0; }
+  .cal-day.empty { cursor: default; }
+  .cal-day.empty:hover { background: transparent; }
+  .cal-day.selected { background: #ff4f9a; color: #fff; font-weight: bold; }
+  .cal-day.wrong { animation: shake 0.4s; background: #ffcccc; }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  .answers { display: flex; flex-direction: column; gap: 12px; max-width: 320px; margin: 0 auto; }
+  .answer-btn {
+    background: #fff5fa;
+    border: 3px solid #ffd6e8;
+    border-radius: 16px;
+    padding: 16px;
+    font-size: 1.05em;
+    color: #c9407a;
+    cursor: pointer;
+    font-family: inherit;
+    transition: 0.2s;
+  }
+  .answer-btn:hover { background: #ffe0f0; transform: scale(1.03); }
+  .answer-btn.correct { background: #b8f0c8; border-color: #4caf50; color: #2e7d32; }
+  .answer-btn.wrong { background: #ffcccc; border-color: #f44336; animation: shake 0.4s; }
+
+  .love-scene {
+    position: relative;
+    height: 220px;
+    background: #fff5fa;
+    border: 3px solid #ffd6e8;
+    border-radius: 18px;
+    margin: 0 auto 12px;
+    overflow: hidden;
+    max-width: 420px;
+    touch-action: none;
+  }
+  .scene-hint {
+    position: absolute; top: 8px; left: 0; right: 0;
+    color: #ff9ecb; font-size: 0.75em; text-align: center;
+    pointer-events: none;
+  }
+  .character {
+    position: absolute;
+    bottom: 24px;
+    cursor: grab;
+    transition: transform 0.1s;
+    user-select: none;
+    touch-action: none;
+  }
+  .character:active { cursor: grabbing; }
+  .character svg { display: block; filter: drop-shadow(2px 4px 4px rgba(255,105,180,0.3)); }
+
+  #girl { left: 30px; }
+  #boy { right: 30px; }
+
+  .train-scene {
+    position: relative;
+    height: 160px;
+    background: linear-gradient(#d4f0ff, #a8e0ff);
+    border-radius: 18px;
+    border: 3px solid #ffd6e8;
+    margin: 0 auto;
+    max-width: 460px;
+    overflow: hidden;
+  }
+  .rail {
+    position: absolute; bottom: 30px; left: 0; right: 0;
+    height: 8px; background: #8b6f5e;
+    border-top: 3px dashed #6d5443;
+  }
+  .city {
+    position: absolute; bottom: 38px;
+    font-size: 0.8em; color: #c9407a; font-weight: bold;
+    text-align: center;
+  }
+  #cityA { left: 14px; }
+  #cityB { right: 14px; }
+  #cityB::after { content: "🏙️"; display: block; font-size: 1.6em; }
+  #cityA::after { content: "🏘️"; display: block; font-size: 1.6em; }
+  #train {
+    position: absolute; bottom: 38px; left: 60px;
+    font-size: 2.4em; cursor: pointer;
+    transition: left 2.2s cubic-bezier(0.4, 0, 0.2, 1);
+    filter: drop-shadow(2px 4px 4px rgba(0,0,0,0.2));
+    z-index: 2;
+  }
+  #train:active { transform: scale(1.1); }
+
+  .final { text-align: center; }
+  .final h2 {
+    color: #ff4f9a; font-size: 1.9em;
+    line-height: 1.4; margin-bottom: 16px;
+    text-shadow: 2px 2px 0 #ffe0f0;
+    animation: heartbeat 1.3s infinite;
+  }
+  @keyframes heartbeat {
+    0%,100% { transform: scale(1); }
+    15% { transform: scale(1.06); }
+    30% { transform: scale(1); }
+    45% { transform: scale(1.06); }
+  }
+  .reward {
+    background: #ffe0f0;
+    border: 3px dashed #ff9ecb;
+    border-radius: 18px;
+    padding: 20px;
+    margin: 18px 0;
+    color: #c9407a;
+    font-size: 1.15em;
+    font-weight: bold;
+  }
+  .big-hearts { font-size: 2.4em; margin: 10px 0; }
+
+  .btn {
+    background: linear-gradient(135deg, #ff9ecb, #ff4f9a);
+    border: none;
+    color: #fff;
+    font-size: 1.1em;
+    font-weight: bold;
+    padding: 14px 38px;
+    border-radius: 30px;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 6px 0 #c9407a;
+    transition: 0.15s;
+    margin-top: 10px;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 0 #c9407a; }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #c9407a; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: 0 6px 0 #c9407a; }
+
+  .kitty { font-size: 2em; }
+
+  .confetti {
+    position: fixed; top: -20px; font-size: 20px;
+    animation: fall linear forwards;
+    pointer-events: none; z-index: 100;
+  }
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* ===== Кнопка музыки ===== */
+  .music-toggle {
+    position: fixed;
+    top: 18px; right: 18px;
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid #ff9ecb;
+    box-shadow: 0 6px 20px rgba(255,105,180,0.4);
+    font-size: 24px;
+    cursor: pointer;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: 0.2s;
+  }
+  .music-toggle:hover { transform: scale(1.1); background: #ffe0f0; }
+  .music-toggle.playing { animation: pulse 1.5s infinite; }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 6px 20px rgba(255,105,180,0.4); }
+    50% { box-shadow: 0 6px 30px rgba(255,79,154,0.8); }
+  }
+
+  /* ===== Оверлей "включить музыку" ===== */
+  .music-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(255, 224, 240, 0.9);
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 500;
+    cursor: pointer;
+    transition: opacity 0.6s;
+    text-align: center;
+    padding: 20px;
+  }
+  .music-overlay.hidden { opacity: 0; pointer-events: none; }
+  .music-overlay .cat {
+    font-size: 4em;
+    animation: bounce 1.2s infinite;
+  }
+  @keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-14px); }
+  }
+  .music-overlay h2 {
+    color: #ff4f9a;
+    font-size: 1.5em;
+    margin: 16px 0 8px;
+    text-shadow: 2px 2px 0 #fff;
+  }
+  .music-overlay p {
+    color: #c9407a;
+    font-size: 1em;
+    margin-bottom: 20px;
+  }
+  .music-overlay .note {
+    font-size: 2.4em;
+    margin-top: 10px;
+    animation: floatNote 2s infinite;
+  }
+  @keyframes floatNote {
+    0%,100% { transform: translateY(0) rotate(-8deg); }
+    50% { transform: translateY(-10px) rotate(8deg); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Оверлей для запуска музыки -->
+<div class="music-overlay" id="musicOverlay">
+  <div class="cat">🐱</div>
+  <h2>Привет, любимый! 💕</h2>
+  <p>Нажми куда угодно, чтобы включить<br>нежную музыку 🎵</p>
+  <div class="note">🎶</div>
+</div>
+
+<!-- Кнопка вкл/выкл музыки -->
+<button class="music-toggle" id="musicToggle" title="Музыка">🔇</button>
+
+<div class="card">
+  <div class="kitty">🐱💕🐱</div>
+  <h1>Мини-игра для тебя</h1>
+  <div class="progress" id="progress"></div>
+
+  <!-- ЗАДАНИЕ 1 -->
+  <div class="task active" id="task1">
+    <h2 style="color:#ff4f9a;margin-bottom:6px">Задание 1</h2>
+    <p class="hint">Когда мы познакомились? Полистай календарь и выбери нашу дату 💕</p>
+    <div class="calendar">
+      <div class="cal-header">
+        <button id="prevMonth">‹</button>
+        <span class="cal-month" id="calMonth"></span>
+        <button id="nextMonth">›</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+  </div>
+
+  <!-- ЗАДАНИЕ 2 -->
+  <div class="task" id="task2">
+    <h2 style="color:#ff4f9a;margin-bottom:6px">Задание 2</h2>
+    <p class="hint">Как доказать, что ты говоришь правду? 😏</p>
+    <div class="answers">
+      <button class="answer-btn" data-correct="false">Показать паспорт 📄</button>
+      <button class="answer-btn" data-correct="true">Сказать слово «честно» 🤞</button>
+      <button class="answer-btn" data-correct="false">Скрестить пальцы 🖖</button>
+    </div>
+  </div>
+
+  <!-- ЗАДАНИЕ 3 -->
+  <div class="task" id="task3">
+    <h2 style="color:#ff4f9a;margin-bottom:6px">Задание 3</h2>
+    <p class="hint">Перетащи наши пиксельные модельки друг к другу 💋</p>
+    <div class="love-scene" id="loveScene">
+      <div class="scene-hint">← перетащи их →</div>
+      <div class="character" id="girl">
+        <svg width="70" height="90" viewBox="0 0 70 90">
+          <rect x="18" y="8" width="34" height="30" rx="6" fill="#3a2418"/>
+          <rect x="14" y="16" width="8" height="26" rx="3" fill="#3a2418"/>
+          <rect x="48" y="16" width="8" height="26" rx="3" fill="#3a2418"/>
+          <rect x="22" y="18" width="26" height="22" fill="#ffd9b3"/>
+          <rect x="27" y="26" width="4" height="4" fill="#5a3a1a"/>
+          <rect x="39" y="26" width="4" height="4" fill="#5a3a1a"/>
+          <rect x="32" y="34" width="6" height="3" fill="#e8608a"/>
+          <rect x="20" y="42" width="30" height="26" fill="#ff9ecb"/>
+          <rect x="14" y="46" width="6" height="16" fill="#ff9ecb"/>
+          <rect x="50" y="46" width="6" height="16" fill="#ff9ecb"/>
+          <rect x="24" y="68" width="7" height="16" fill="#ffd9b3"/>
+          <rect x="39" y="68" width="7" height="16" fill="#ffd9b3"/>
+          <rect x="44" y="10" width="6" height="6" fill="#ff4f9a"/>
+          <rect x="50" y="10" width="6" height="6" fill="#ff4f9a"/>
+        </svg>
+      </div>
+      <div class="character" id="boy">
+        <svg width="80" height="100" viewBox="0 0 80 100">
+          <rect x="20" y="6" width="40" height="18" rx="6" fill="#1f1410"/>
+          <rect x="24" y="16" width="32" height="24" fill="#e6b58a"/>
+          <rect x="28" y="22" width="8" height="3" fill="#1f1410"/>
+          <rect x="44" y="22" width="8" height="3" fill="#1f1410"/>
+          <rect x="30" y="27" width="4" height="4" fill="#3a2418"/>
+          <rect x="46" y="27" width="4" height="4" fill="#3a2418"/>
+          <rect x="34" y="35" width="12" height="3" fill="#b5563a"/>
+          <rect x="10" y="42" width="60" height="30" rx="4" fill="#4a90d9"/>
+          <rect x="2" y="44" width="12" height="26" rx="4" fill="#e6b58a"/>
+          <rect x="66" y="44" width="12" height="26" rx="4" fill="#e6b58a"/>
+          <rect x="26" y="72" width="10" height="20" fill="#2c3e50"/>
+          <rect x="44" y="72" width="10" height="20" fill="#2c3e50"/>
+        </svg>
+      </div>
+    </div>
+    <p class="hint" id="kissStatus" style="margin-top:10px;font-size:0.85em"></p>
+  </div>
+
+  <!-- ЗАДАНИЕ 4 -->
+  <div class="task" id="task4">
+    <h2 style="color:#ff4f9a;margin-bottom:6px">Задание 4</h2>
+    <p class="hint">Нажми на поезд, чтобы он доехал из Гулькевичей в Ставрополь 🚂</p>
+    <div class="train-scene">
+      <div class="rail"></div>
+      <div class="city" id="cityA">Гулькевичи</div>
+      <div class="city" id="cityB">Ставрополь</div>
+      <div id="train">🚂</div>
+    </div>
+  </div>
+
+  <!-- ФИНАЛ -->
+  <div class="task" id="finalTask">
+    <div class="final">
+      <div class="big-hearts">💖🐱💖</div>
+      <h2>Я очень сильно люблю тебя,<br>твоя киса!</h2>
+      <div class="reward">
+        🎁 Награда:<br>лови поцелуй 😘💋
+      </div>
+      <div class="big-hearts">💕🐾💕</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  ФОНОВАЯ МУЗЫКА (Web Audio API — нежная мелодия)
+// ============================================================
+let audioCtx = null;
+let musicPlaying = false;
+let musicTimer = null;
+let masterGain = null;
+
+// Нежная мелодия — ноты в Гц (по нотам до-мажор, мягко и романтично)
+// Последовательность: C5 E5 G5 E5 | A4 C5 E5 C5 | F4 A4 C5 A4 | G4 B4 D5 G5
+const melody = [
+  // фраза 1
+  523.25, 659.25, 783.99, 659.25, 523.25, 659.25, 783.99, 1046.50,
+  // фраза 2
+  880.00, 659.25, 523.25, 440.00, 523.25, 659.25, 880.00, 1046.50,
+  // фраза 3
+  698.46, 523.25, 440.00, 349.23, 440.00, 523.25, 698.46, 880.00,
+  // фраза 4
+  783.99, 659.25, 587.33, 493.88, 587.33, 659.25, 783.99, 987.77
+];
+// Бас-линия (мягкие длинные ноты)
+const bassLine = [
+  130.81, 130.81, 174.61, 174.61, 196.00, 196.00, 196.00, 196.00
+];
+
+let melodyIndex = 0;
+let bassIndex = 0;
+const noteDuration = 0.42; // секунд
+
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.18; // тихонько
+  masterGain.connect(audioCtx.destination);
+}
+
+function playNote(freq, when, duration, type = 'sine', vol = 0.5) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+
+  // мягкая атака и затухание — чтобы звучало нежно, как музыкальная шкатулка
+  gain.gain.setValueAtTime(0, when);
+  gain.gain.linearRampToValueAtTime(vol, when + 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.001, when + duration);
+
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start(when);
+  osc.stop(when + duration + 0.05);
+}
+
+function scheduleLoop() {
+  if (!audioCtx || !musicPlaying) return;
+  const now = audioCtx.currentTime + 0.1;
+
+  // 8 нот мелодии за цикл
+  for (let i = 0; i < 8; i++) {
+    const freq = melody[melodyIndex % melody.length];
+    playNote(freq, now + i * noteDuration, 0.9, 'sine', 0.45);
+    // добавим тихую гармонику октавой выше для "шкатулочного" звучания
+    playNote(freq * 2, now + i * noteDuration, 0.7, 'triangle', 0.08);
+    melodyIndex++;
+  }
+  // Бас — одна длинная нота на цикл
+  playNote(bassLine[bassIndex % bassLine.length], now, noteDuration * 8, 'sine', 0.25);
+  bassIndex++;
+
+  // Зацикливаем
+  const loopMs = 8 * noteDuration * 1000;
+  musicTimer = setTimeout(scheduleLoop, loopMs);
+}
+
+function startMusic() {
+  initAudio();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (musicPlaying) return;
+  musicPlaying = true;
+  document.getElementById('musicToggle').textContent = '🎵';
+  document.getElementById('musicToggle').classList.add('playing');
+  scheduleLoop();
+}
+
+function stopMusic() {
+  musicPlaying = false;
+  if (musicTimer) clearTimeout(musicTimer);
+  document.getElementById('musicToggle').textContent = '🔇';
+  document.getElementById('musicToggle').classList.remove('playing');
+}
+
+// Кнопка вкл/выкл
+document.getElementById('musicToggle').addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (musicPlaying) stopMusic();
+  else startMusic();
+});
+
+// Оверлей: клик в любом месте запускает музыку и скрывает оверлей
+const overlay = document.getElementById('musicOverlay');
+function dismissOverlay() {
+  overlay.classList.add('hidden');
+  startMusic();
+}
+overlay.addEventListener('click', dismissOverlay);
+// Также любой клик по странице запускает музыку (на случай если оверлей уже скрыт)
+document.addEventListener('click', () => {
+  if (!audioCtx) startMusic();
+}, { once: true });
+
+// ============================================================
+//  ФОНОВЫЕ СЕРДЕЧКИ
+// ============================================================
+const heartEmojis = ['💖','💕','🐱','🌸','💗','💞','🎀'];
+for (let i = 0; i < 18; i++) {
+  const h = document.createElement('div');
+  h.className = 'bg-heart';
+  h.textContent = heartEmojis[Math.floor(Math.random()*heartEmojis.length)];
+  h.style.left = Math.random()*100 + 'vw';
+  h.style.animationDuration = (8 + Math.random()*10) + 's';
+  h.style.animationDelay = (Math.random()*10) + 's';
+  document.body.appendChild(h);
+}
+
+// ============================================================
+//  ПРОГРЕСС
+// ============================================================
+const totalTasks = 4;
+const progressEl = document.getElementById('progress');
+for (let i = 0; i < totalTasks; i++) {
+  const d = document.createElement('div');
+  d.className = 'dot';
+  progressEl.appendChild(d);
+}
+const dots = progressEl.querySelectorAll('.dot');
+let currentTask = 1;
+
+function setActiveTask(n) {
+  document.querySelectorAll('.task').forEach(t => t.classList.remove('active'));
+  document.getElementById('task' + n).classList.add('active');
+  dots.forEach((d, i) => {
+    d.classList.remove('active', 'done');
+    if (i < n - 1) d.classList.add('done');
+    if (i === n - 1) d.classList.add('active');
+  });
+  currentTask = n;
+}
+
+function completeTask() {
+  // короткий приятный звук при переходе
+  playChime();
+  if (currentTask >= totalTasks) {
+    setActiveTask('finalTask');
+    launchConfetti();
+  } else {
+    setActiveTask(currentTask + 1);
+  }
+}
+
+// Мягкий "динь" при выполнении задания
+function playChime() {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  [523.25, 659.25, 783.99].forEach((f, i) => {
+    playNote(f, now + i * 0.12, 0.6, 'sine', 0.4);
+  });
+}
+
+// ============================================================
+//  ЗАДАНИЕ 1: Календарь
+// ============================================================
+const correctDate = { year: 2026, month: 6, day: 23 };
+let calYear = 2026;
+let calMonth = 6;
+
+const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь',
+                    'Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const dowNames = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+
+function renderCalendar() {
+  document.getElementById('calMonth').textContent = monthNames[calMonth] + ' ' + calYear;
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+  dowNames.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'cal-dow';
+    el.textContent = d;
+    grid.appendChild(el);
+  });
+
+  const firstDay = new Date(calYear, calMonth, 1);
+  let startDow = firstDay.getDay();
+  startDow = (startDow === 0) ? 6 : startDow - 1;
+
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+  for (let i = 0; i < startDow; i++) {
+    const el = document.createElement('div');
+    el.className = 'cal-day empty';
+    grid.appendChild(el);
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const el = document.createElement('div');
+    el.className = 'cal-day';
+    el.textContent = day;
+    el.dataset.day = day;
+    el.addEventListener('click', () => pickDate(el, day));
+    grid.appendChild(el);
+  }
+}
+
+function pickDate(el, day) {
+  if (calYear === correctDate.year &&
+      calMonth === correctDate.month &&
+      day === correctDate.day) {
+    el.classList.add('selected');
+    document.querySelectorAll('.cal-day').forEach(d => d.style.pointerEvents = 'none');
+    setTimeout(() => {
+      celebrateMini();
+      completeTask();
+    }, 600);
+  } else {
+    el.classList.add('wrong');
+    setTimeout(() => el.classList.remove('wrong'), 500);
+  }
+}
+
+document.getElementById('prevMonth').addEventListener('click', () => {
+  calMonth--;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  renderCalendar();
+});
+document.getElementById('nextMonth').addEventListener('click', () => {
+  calMonth++;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+});
+renderCalendar();
+
+// ============================================================
+//  ЗАДАНИЕ 2: Ответ
+// ============================================================
+document.querySelectorAll('.answer-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const correct = btn.dataset.correct === 'true';
+    if (correct) {
+      btn.classList.add('correct');
+      document.querySelectorAll('.answer-btn').forEach(b => b.style.pointerEvents = 'none');
+      setTimeout(() => {
+        celebrateMini();
+        completeTask();
+      }, 700);
+    } else {
+      btn.classList.add('wrong');
+      setTimeout(() => btn.classList.remove('wrong'), 600);
+    }
+  });
+});
+
+// ============================================================
+//  ЗАДАНИЕ 3: Поцелуй (drag)
+// ============================================================
+const loveScene = document.getElementById('loveScene');
+const girl = document.getElementById('girl');
+const boy = document.getElementById('boy');
+const kissStatus = document.getElementById('kissStatus');
+
+let dragging = null;
+let dragStartX = 0;
+let startLeft = 0, startRight = 0;
+let kissed = false;
+
+function getSceneRect() { return loveScene.getBoundingClientRect(); }
+
+function startDrag(e) {
+  if (kissed) return;
+  const target = e.currentTarget;
+  dragging = target;
+  const pt = e.touches ? e.touches[0] : e;
+  dragStartX = pt.clientX;
+  const rect = target.getBoundingClientRect();
+  const sceneRect = getSceneRect();
+  if (target === girl) {
+    startLeft = rect.left - sceneRect.left;
+  } else {
+    startRight = sceneRect.right - rect.right;
+  }
+  e.preventDefault();
+}
+
+function moveDrag(e) {
+  if (!dragging) return;
+  const pt = e.touches ? e.touches[0] : e;
+  const dx = pt.clientX - dragStartX;
+  const sceneRect = getSceneRect();
+  const charWidth = dragging.getBoundingClientRect().width;
+  if (dragging === girl) {
+    let newLeft = startLeft + dx;
+    newLeft = Math.max(0, Math.min(sceneRect.width - charWidth, newLeft));
+    girl.style.left = newLeft + 'px';
+    girl.style.right = 'auto';
+  } else {
+    let newRight = startRight - dx;
+    newRight = Math.max(0, Math.min(sceneRect.width - charWidth, newRight));
+    boy.style.right = newRight + 'px';
+    boy.style.left = 'auto';
+  }
+  checkKiss();
+}
+
+function endDrag() { dragging = null; }
+
+girl.addEventListener('mousedown', startDrag);
+girl.addEventListener('touchstart', startDrag, {passive: false});
+boy.addEventListener('mousedown', startDrag);
+boy.addEventListener('touchstart', startDrag, {passive: false});
+
+window.addEventListener('mousemove', moveDrag);
+window.addEventListener('touchmove', moveDrag, {passive: false});
+window.addEventListener('mouseup', endDrag);
+window.addEventListener('touchend', endDrag);
+
+function checkKiss() {
+  if (kissed) return;
+  const gRect = girl.getBoundingClientRect();
+  const bRect = boy.getBoundingClientRect();
+  const gap = bRect.left - gRect.right;
+  if (gap < 12) {
+    kissed = true;
+    const sceneRect = getSceneRect();
+    const center = sceneRect.width / 2;
+    const gW = gRect.width;
+    girl.style.left = (center - gW - 4) + 'px';
+    girl.style.right = 'auto';
+    boy.style.right = (sceneRect.width - center - 4) + 'px';
+    boy.style.left = 'auto';
+    kissStatus.textContent = '💋 Чмок! 💕';
+    // звук поцелуя — мягкий
+    playChime();
+    for (let i = 0; i < 8; i++) {
+      const h = document.createElement('div');
+      h.textContent = ['💖','💕','😘','💗'][Math.floor(Math.random()*4)];
+      h.style.position = 'absolute';
+      h.style.left = (center - 20 + (Math.random()-0.5)*80) + 'px';
+      h.style.bottom = (60 + Math.random()*60) + 'px';
+      h.style.fontSize = (16 + Math.random()*16) + 'px';
+      h.style.animation = 'floatUp 1.5s ease-out forwards';
+      h.style.pointerEvents = 'none';
+      loveScene.appendChild(h);
+      setTimeout(() => h.remove(), 1600);
+    }
+    setTimeout(() => {
+      celebrateMini();
+      completeTask();
+    }, 1200);
+  }
+}
+
+// ============================================================
+//  ЗАДАНИЕ 4: Поезд
+// ============================================================
+const train = document.getElementById('train');
+let trainMoved = false;
+train.addEventListener('click', () => {
+  if (trainMoved) return;
+  trainMoved = true;
+  const scene = document.querySelector('.train-scene');
+  const sceneW = scene.clientWidth;
+  const trainW = train.offsetWidth;
+  train.style.left = (sceneW - trainW - 45) + 'px';
+  setTimeout(() => {
+    celebrateMini();
+    completeTask();
+  }, 2400);
+});
+
+// ============================================================
+//  Конфетти
+// ============================================================
+function celebrateMini() {
+  for (let i = 0; i < 12; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.textContent = ['💖','💕','🌸','🐱','✨'][Math.floor(Math.random()*5)];
+    c.style.left = Math.random()*100 + 'vw';
+    c.style.animationDuration = (1.5 + Math.random()*1.5) + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3200);
+  }
+}
+
+function launchConfetti() {
+  for (let i = 0; i < 60; i++) {
+    setTimeout(() => {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.textContent = ['💖','💕','🌸','🐱','✨','🎀','💗','😘'][Math.floor(Math.random()*8)];
+      c.style.left = Math.random()*100 + 'vw';
+      c.style.fontSize = (16 + Math.random()*20) + 'px';
+      c.style.animationDuration = (2 + Math.random()*2) + 's';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 4500);
+    }, i * 60);
+  }
+}
+</script>
+</body>
+</html>
